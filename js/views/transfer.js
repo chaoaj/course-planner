@@ -4,7 +4,9 @@ import { catalog, canonical, getCourse, pickerCourses } from '../catalog.js';
 import { state, commit } from '../state.js';
 import { creditedCourses, pendingVccsReviews, transferCreditTotal, residencyCheck } from '../audit.js';
 import { recommendSamplePlan } from '../scheduler.js';
-import { escapeHtml, GRADES, uid, parseCourseCodes } from '../util.js';
+import { escapeHtml, GRADES, uid, parseCourseCodes, showStatus } from '../util.js';
+import { transferRowsFromText } from '../io/import-transfer.js';
+import { fillFields } from './student.js';
 
 const SOURCES = ['Other college', 'AP', 'IB', 'Dual enrollment', 'Waived', 'Imported'];
 const INSTITUTIONS = [['two-year', 'Community college'], ['four-year', 'Four-year'], ['exam', 'Exam (AP/IB)'], ['other', 'Military or other']];
@@ -110,7 +112,59 @@ function renderCreditSummary() {
     <span class="small ms-2">You can still change any course on the Plan tab.</span>`;
 }
 
+// "Import transfer credit report": paste or open MyMadison's Transfer Credit Report (or the unofficial transcript).
+function bindImport(refresh) {
+  const dialog = document.getElementById('transfer-dialog');
+  const textBox = document.getElementById('transfer-text');
+  const fileInput = document.getElementById('transfer-file');
+  const opener = document.getElementById('btn-import-transfer');
+  opener.addEventListener('click', () => {
+    textBox.value = '';
+    fileInput.value = '';
+    document.getElementById('transfer-replace').checked = true;
+    dialog.showModal();
+    textBox.focus();
+  });
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (file) textBox.value = await file.text();
+  });
+  dialog.addEventListener('close', () => {
+    opener.focus();
+    if (dialog.returnValue !== 'ok' || !textBox.value.trim()) return;
+    const result = transferRowsFromText(textBox.value);
+    if (!result.credit.length) {
+      showStatus('No transfer courses were found. Copy the whole Transfer Credit Report page (with "Incoming Course" and "Equivalent Course") or the transcript\'s "Transfer Credit from" sections.', 'warning');
+      return;
+    }
+    const { transfer } = state.plan;
+    const replace = document.getElementById('transfer-replace').checked;
+    const kept = replace ? transfer.other.filter((row) => ['AP', 'IB', 'Dual enrollment', 'Waived'].includes(row.source)) : transfer.other;
+    const same = (a, b) => canonical(a.code) === canonical(b.code) && a.credits === b.credits && a.note === b.note;
+    const added = result.credit.filter((row) => !kept.some((other) => same(other, row)));
+    transfer.other = [...kept, ...added];
+    transfer.isTransfer = true;
+    if (result.fromVCCS) transfer.fromVCCS = true;
+    else if (transfer.fromVCCS === null) transfer.fromVCCS = false;
+    const colleges = replace ? result.colleges : [...new Set([...(transfer.college ? transfer.college.split(' and ') : []), ...result.colleges])];
+    transfer.college = colleges.join(' and ');
+    const collegeCredits = transfer.other.filter((row) => row.source === 'Other college').reduce((sum, row) => sum + (Number(row.credits) || 0), 0);
+    transfer.acceptedCredits = collegeCredits + transfer.other.filter((row) => row.source !== 'Other college' && row.source !== 'Waived').reduce((sum, row) => sum + (Number(row.credits) || 0), 0);
+    if (result.notes.length) {
+      const heading = `From the transfer credit ${result.format === 'report' ? 'report' : 'transcript'} import (${new Date().toLocaleDateString()}):`;
+      state.plan.notes = [state.plan.notes.trim(), heading, ...result.notes.map((line) => `  - ${line}`)].filter(Boolean).join('\n');
+    }
+    commit({ render: false });
+    fillFields();
+    refresh('all');
+    const rejected = result.notes.filter((line) => line.startsWith('Not accepted')).length;
+    showStatus(`Imported ${added.length} transfer credit row${added.length === 1 ? '' : 's'} (${result.total} credits) from ${result.colleges.join(' and ') || 'the report'}${added.length < result.credit.length ? `; ${result.credit.length - added.length} already listed` : ''}.${rejected ? ` ${rejected} course${rejected === 1 ? ' was' : 's were'} not accepted; see the advising notes.` : ''} Check the Institution column and the total below.`, rejected ? 'warning' : 'success');
+    document.getElementById('other-table')?.scrollIntoView({ block: 'nearest' });
+  });
+}
+
 export function bindTransfer(refresh) {
+  bindImport(refresh);
   const panel = document.getElementById('panel-transfer');
   panel.addEventListener('change', (event) => {
     const target = event.target;

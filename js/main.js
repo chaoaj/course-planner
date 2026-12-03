@@ -6,8 +6,6 @@ import { bindStudentForm, fillFields } from './views/student.js';
 import { bindTransfer, renderTransfer, fillCourseDatalist } from './views/transfer.js';
 import { bindPlan, renderPlan } from './views/plan.js';
 import { renderAudit, renderSummary } from './views/audit.js';
-import { bindMap, renderMap, redrawMap } from './views/prereq-map.js';
-import { bindOfferings, renderOfferings } from './views/offerings.js';
 import { readSpreadsheet, gridToPlan, sheetLooksLikePlan } from './io/import-sheet.js';
 import { exportExcel } from './io/export-xlsx.js';
 import { exportPdf } from './io/export-pdf.js';
@@ -25,8 +23,6 @@ function refresh(scope = 'all') {
   renderTransfer();
   renderPlan();
   renderAudit();
-  renderMap();
-  renderOfferings();
   // Re-rendered controls are new elements; put focus back on the same control.
   if (activeId && document.activeElement?.id !== activeId) document.getElementById(activeId)?.focus();
 }
@@ -44,7 +40,6 @@ function bindTabs() {
       document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
     }
     if (focus) tab.focus();
-    if (tab.id === 'tab-map') redrawMap();
     try { localStorage.setItem('course-planner-tab', tab.id); } catch (error) { /* per-viewer convenience only */ }
   };
   tabs.forEach((tab, index) => {
@@ -83,7 +78,6 @@ function bindTheme() {
     document.documentElement.setAttribute('data-bs-theme', next);
     try { localStorage.setItem('course-planner-theme', next); } catch (error) { /* ignore */ }
     sync();
-    redrawMap();
   });
   sync();
 }
@@ -210,8 +204,6 @@ async function start() {
   bindStudentForm(refresh);
   bindTransfer(refresh);
   bindPlan(refresh);
-  bindMap();
-  bindOfferings();
   bindFiles();
   bindTheme();
   activateTab = bindTabs();

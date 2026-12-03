@@ -13,7 +13,7 @@
     </script>
     <title>Course Planner</title>
     <link rel="stylesheet" href="./lib/bootstrap.min.css" />
-    <link rel="stylesheet" href="./css/styles.css?v=2026-11-13b" />
+    <link rel="stylesheet" href="./css/styles.css?v=2026-12-03c" />
     <link rel="icon" type="image/svg+xml" href="./images/course-planner-logo.svg" />
   </head>
   <body class="bg-body-tertiary min-vh-100">
@@ -34,6 +34,7 @@
             <button type="button" class="btn btn-sm btn-light" id="btn-import">Import spreadsheet</button>
             <button type="button" class="btn btn-sm btn-warning" id="btn-xlsx">Export Excel</button>
             <button type="button" class="btn btn-sm btn-warning" id="btn-pdf">Export PDF</button>
+            <a class="btn btn-sm btn-outline-light" href="./reference.html" id="link-reference">Course reference</a>
             <button type="button" class="btn btn-sm btn-outline-light" id="btn-theme" aria-pressed="false">Dark mode</button>
           </div>
           <input type="file" id="file-json" accept=".json,application/json" hidden />
@@ -59,8 +60,6 @@
         <button class="nav-link" role="tab" id="tab-transfer" aria-controls="panel-transfer" aria-selected="false" tabindex="-1">2. Transfer credit</button>
         <button class="nav-link" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1">3. Plan</button>
         <button class="nav-link" role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" tabindex="-1">4. Requirements</button>
-        <button class="nav-link" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false" tabindex="-1">5. Prerequisite map</button>
-        <button class="nav-link" role="tab" id="tab-offerings" aria-controls="panel-offerings" aria-selected="false" tabindex="-1">6. Course Offering Term</button>
       </div>
 
       <!-- 1. Student -->
@@ -113,6 +112,10 @@
       <!-- 2. Transfer credit -->
       <section class="tab-panel card card-body border-top-0 rounded-top-0 shadow-sm" role="tabpanel" id="panel-transfer" aria-labelledby="tab-transfer" tabindex="0" hidden>
         <h2 class="h4">Transfer credit</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-import-transfer" aria-describedby="import-transfer-help">Import transfer credit report</button>
+          <span id="import-transfer-help" class="small">From MyMadison: the Transfer Credit Report or the unofficial transcript, pasted as text or saved as a .txt file.</span>
+        </div>
         <div class="alert alert-secondary py-2 mb-3">
           <div class="form-check mb-0">
             <input class="form-check-input" type="checkbox" id="f-associate-transfer" data-field="transfer.associateDegree" aria-describedby="f-associate-transfer-help" />
@@ -248,82 +251,8 @@
         <dl id="advising-tips" class="small"></dl>
       </section>
 
-      <!-- 5. Prerequisite map -->
-      <section class="tab-panel card card-body border-top-0 rounded-top-0 shadow-sm" role="tabpanel" id="panel-map" aria-labelledby="tab-map" tabindex="0" hidden>
-        <h2 class="h4">Prerequisite map</h2>
-        <div class="row g-2 align-items-end mb-2">
-          <div class="col-sm-6 col-lg-4">
-            <label class="form-label" for="map-focus">Show the chain for</label>
-            <select class="form-select" id="map-focus"><option value="">No course selected</option></select>
-          </div>
-          <div class="col-auto"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="map-all" /><label class="form-check-label" for="map-all">Show every CS elective</label></div></div>
-        </div>
-        <p class="small mb-2" id="map-help">Click a course, or focus the map and use the arrow keys, to highlight what it needs (prerequisites) and what it unlocks. Solid lines are required; dashed lines are one of several options.</p>
-        <div class="legend small mb-2" aria-label="Map key">
-          <span class="legend-item"><span class="swatch map-credit" aria-hidden="true"></span>Transfer credit (labeled "Credit")</span>
-          <span class="legend-item"><span class="swatch map-done" aria-hidden="true"></span>Completed ("Done")</span>
-          <span class="legend-item"><span class="swatch map-planned" aria-hidden="true"></span>Planned (term shown)</span>
-          <span class="legend-item"><span class="swatch map-needed" aria-hidden="true"></span>Required, not planned ("Needed")</span>
-          <span class="legend-item"><span class="swatch map-other" aria-hidden="true"></span>Optional elective</span>
-        </div>
-        <div id="map-holder" class="map-holder"></div>
-        <div id="map-details" class="mt-2" aria-live="polite"></div>
-        <details class="mt-3">
-          <summary>Prerequisite table (text version of the map)</summary>
-          <div class="table-responsive mt-2">
-            <table class="table table-sm" id="prereq-table">
-              <caption class="visually-hidden">Courses, their prerequisites and the student's status</caption>
-              <thead><tr><th scope="col">Course</th><th scope="col">Title</th><th scope="col">Prerequisites (catalog)</th><th scope="col">Status</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </details>
-      </section>
-
-      <!-- 6. Offerings -->
-      <section class="tab-panel card card-body border-top-0 rounded-top-0 shadow-sm" role="tabpanel" id="panel-offerings" aria-labelledby="tab-offerings" tabindex="0" hidden>
-        <h2 class="h4">Course Offering Term</h2>
-        <p class="small" id="offering-source">Based on the CS schedules from Fall 2020 through Spring 2027 (Spring 2027 is the planned schedule). Summer isn't included. The Plan tab uses this to flag courses planned in a term they aren't usually offered.</p>
-
-        <h3 class="h5">This student's plan</h3>
-        <div id="offering-plan-notes" class="alert alert-secondary"></div>
-
-        <h3 class="h5">Semester-locked courses to watch</h3>
-        <div class="table-responsive">
-          <table class="table table-sm align-top" id="watch-table">
-            <caption class="visually-hidden">Courses offered only or mostly in one semester, with prerequisite advice</caption>
-            <thead><tr><th scope="col">Course</th><th scope="col">Title</th><th scope="col">When it's offered</th><th scope="col">Prerequisite timing</th><th scope="col">Programs</th><th scope="col">In this plan</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-
-        <div class="row g-3">
-          <div class="col-lg-6">
-            <h3 class="h5">Sequences to plan around</h3>
-            <dl id="offering-sequences" class="small"></dl>
-          </div>
-          <div class="col-lg-6">
-            <h3 class="h5">Robotics minor</h3>
-            <div id="robotics-card" class="small"></div>
-          </div>
-        </div>
-
-        <h3 class="h5 mt-3">General advice</h3>
-        <ul id="offering-general" class="small"></ul>
-
-        <h3 class="h5 mt-3">Offering history</h3>
-        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="history-all" /><label class="form-check-label" for="history-all">Include 100- and 200-level and special sections</label></div>
-        <p class="small mb-2">Numbers are sections offered each term; a dash means not offered. * marks the planned Spring 2027 schedule.</p>
-        <div class="table-responsive">
-          <table class="table table-sm table-bordered align-middle history-table" id="history-table">
-            <caption class="visually-hidden">Number of sections of each course offered, Fall 2020 to Spring 2027</caption>
-            <thead><tr></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </section>
-
       <footer class="small text-body-secondary mt-4">
+        <p class="disclaimer mb-2" role="note"><strong>Disclaimer:</strong> This app is an aid in planning only, not a full determination of graduation requirements. Please see the <strong>MyMadison Academic Progress Report</strong> for graduation requirement fulfillment.</p>
         <p class="mb-1">Course data from the JMU catalog, the CS department's VCCS transfer page, and its sample transfer plans. Always confirm against the current catalog and MyMadison.</p>
         <p class="mb-0">Plans autosave in this browser only. Use Save JSON to keep a copy for the student's file.</p>
       </footer>
@@ -342,10 +271,29 @@
       </form>
     </dialog>
 
-    <script src="./lib/p5.min.js"></script>
+    <dialog id="transfer-dialog" aria-labelledby="transfer-dialog-title" aria-describedby="transfer-dialog-help" class="border-0 rounded-3 shadow p-4 transfer-dialog">
+      <form method="dialog">
+        <h2 id="transfer-dialog-title" class="h5">Import transfer credit report</h2>
+        <p id="transfer-dialog-help" class="small">In MyMadison, open the student's <strong>Transfer Credit Report</strong> (or unofficial transcript), select the whole page, copy, and paste it below. Or open the page saved as a .txt or .html file. Posted courses become credit rows; rejected courses are listed in the advising notes.</p>
+        <label class="form-label" for="transfer-text">Report text</label>
+        <textarea class="form-control font-monospace small mb-2" id="transfer-text" rows="10"></textarea>
+        <label class="form-label" for="transfer-file">Or open a saved file</label>
+        <input class="form-control form-control-sm mb-3" type="file" id="transfer-file" accept=".txt,.html,.htm,text/plain,text/html" />
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="transfer-replace" checked aria-describedby="transfer-replace-help" />
+          <label class="form-check-label" for="transfer-replace">Replace the current college credit rows</label>
+          <div id="transfer-replace-help" class="form-text">AP, IB, dual enrollment and waived rows stay. Uncheck to add these rows to the ones already there.</div>
+        </div>
+        <div class="d-flex gap-2 justify-content-end">
+          <button class="btn btn-outline-secondary" value="cancel">Cancel</button>
+          <button class="btn btn-primary" value="ok" id="transfer-import-ok">Import</button>
+        </div>
+      </form>
+    </dialog>
+
     <script src="./lib/exceljs.min.js" defer></script>
     <script src="./lib/jspdf.umd.min.js" defer></script>
     <script src="./lib/jspdf.plugin.autotable.min.js" defer></script>
-    <script type="module" src="./js/main.js?v=2026-11-13b"></script>
+    <script type="module" src="./js/main.js?v=2026-12-03c"></script>
   </body>
 </html>

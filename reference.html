@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('course-planner-theme'); } catch (e) {}
+        if (!theme) theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-bs-theme', theme);
+      })();
+    </script>
+    <title>Course Reference</title>
+    <link rel="stylesheet" href="./lib/bootstrap.min.css" />
+    <link rel="stylesheet" href="./css/styles.css?v=2026-12-03c" />
+    <link rel="icon" type="image/svg+xml" href="./images/course-planner-logo.svg" />
+  </head>
+  <body class="bg-body-tertiary min-vh-100">
+    <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
+
+    <header>
+      <nav aria-label="Application" class="navbar navbar-dark sticky-top shadow-sm py-2 bg-primary border-bottom border-3 border-warning">
+        <div class="container-fluid px-3 px-md-4 gap-2">
+          <span class="navbar-brand fw-bold d-flex align-items-center gap-2 me-2">
+            <img src="./images/course-planner-logo.svg" alt="" width="28" height="28" />
+            Course Reference
+            <span class="d-none d-md-inline fw-normal small opacity-75">prerequisites and offering terms</span>
+          </span>
+          <div class="d-flex flex-wrap gap-1" role="group" aria-label="Page actions">
+            <a class="btn btn-sm btn-light" href="./index.html">Back to Course Planner</a>
+            <button type="button" class="btn btn-sm btn-outline-light" id="btn-theme" aria-pressed="false">Dark mode</button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main" class="container-fluid px-3 px-md-4 py-3" tabindex="-1">
+      <div id="load-error" class="alert alert-danger" role="alert" hidden></div>
+
+      <section aria-labelledby="summary-heading" class="card shadow-sm mb-3">
+        <div class="card-body py-2">
+          <h1 id="summary-heading" class="h5 mb-1">Course reference for <span id="summary-name">New student</span></h1>
+          <p id="summary-line" class="mb-1 small"></p>
+          <p class="mb-0 small text-body-secondary">Informational: shows the plan open in the Course Planner in this browser, and updates when it changes there.</p>
+        </div>
+      </section>
+
+      <div class="tab-list nav nav-tabs flex-nowrap overflow-x-auto" role="tablist" aria-label="Reference sections">
+        <button class="nav-link active" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="true">Prerequisite map</button>
+        <button class="nav-link" role="tab" id="tab-offerings" aria-controls="panel-offerings" aria-selected="false" tabindex="-1">Course Offering Term</button>
+      </div>
+
+      <!-- Prerequisite map -->
+      <section class="tab-panel card card-body border-top-0 rounded-top-0 shadow-sm" role="tabpanel" id="panel-map" aria-labelledby="tab-map" tabindex="0">
+        <h2 class="h4">Prerequisite map</h2>
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-sm-6 col-lg-4">
+            <label class="form-label" for="map-focus">Show the chain for</label>
+            <select class="form-select" id="map-focus"><option value="">No course selected</option></select>
+          </div>
+          <div class="col-auto"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="map-all" /><label class="form-check-label" for="map-all">Show every CS elective</label></div></div>
+        </div>
+        <p class="small mb-2" id="map-help">Click a course, or focus the map and use the arrow keys, to highlight what it needs (prerequisites) and what it unlocks. Solid lines are required; dashed lines are one of several options.</p>
+        <div class="legend small mb-2" aria-label="Map key">
+          <span class="legend-item"><span class="swatch map-credit" aria-hidden="true"></span>Transfer credit (labeled "Credit")</span>
+          <span class="legend-item"><span class="swatch map-done" aria-hidden="true"></span>Completed ("Done")</span>
+          <span class="legend-item"><span class="swatch map-planned" aria-hidden="true"></span>Planned (term shown)</span>
+          <span class="legend-item"><span class="swatch map-needed" aria-hidden="true"></span>Required, not planned ("Needed")</span>
+          <span class="legend-item"><span class="swatch map-other" aria-hidden="true"></span>Optional elective</span>
+        </div>
+        <div id="map-holder" class="map-holder"></div>
+        <div id="map-details" class="mt-2" aria-live="polite"></div>
+        <details class="mt-3">
+          <summary>Prerequisite table (text version of the map)</summary>
+          <div class="table-responsive mt-2">
+            <table class="table table-sm" id="prereq-table">
+              <caption class="visually-hidden">Courses, their prerequisites and the student's status</caption>
+              <thead><tr><th scope="col">Course</th><th scope="col">Title</th><th scope="col">Prerequisites (catalog)</th><th scope="col">Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <!-- Course offering terms -->
+      <section class="tab-panel card card-body border-top-0 rounded-top-0 shadow-sm" role="tabpanel" id="panel-offerings" aria-labelledby="tab-offerings" tabindex="0" hidden>
+        <h2 class="h4">Course Offering Term</h2>
+        <p class="small" id="offering-source">Based on the CS schedules from Fall 2020 through Spring 2027 (Spring 2027 is the planned schedule). Summer isn't included. The planner's Plan tab uses this to flag courses planned in a term they aren't usually offered.</p>
+
+        <h3 class="h5">This student's plan</h3>
+        <div id="offering-plan-notes" class="alert alert-secondary"></div>
+
+        <h3 class="h5">Semester-locked courses to watch</h3>
+        <div class="table-responsive">
+          <table class="table table-sm align-top" id="watch-table">
+            <caption class="visually-hidden">Courses offered only or mostly in one semester, with prerequisite advice</caption>
+            <thead><tr><th scope="col">Course</th><th scope="col">Title</th><th scope="col">When it's offered</th><th scope="col">Prerequisite timing</th><th scope="col">Programs</th><th scope="col">In this plan</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <h3 class="h5">Sequences to plan around</h3>
+            <dl id="offering-sequences" class="small"></dl>
+          </div>
+          <div class="col-lg-6">
+            <h3 class="h5">Robotics minor</h3>
+            <div id="robotics-card" class="small"></div>
+          </div>
+        </div>
+
+        <h3 class="h5 mt-3">General advice</h3>
+        <ul id="offering-general" class="small"></ul>
+
+        <h3 class="h5 mt-3">Offering history</h3>
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="history-all" /><label class="form-check-label" for="history-all">Include 100- and 200-level and special sections</label></div>
+        <p class="small mb-2">Numbers are sections offered each term; a dash means not offered. * marks the planned Spring 2027 schedule.</p>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle history-table" id="history-table">
+            <caption class="visually-hidden">Number of sections of each course offered, Fall 2020 to Spring 2027</caption>
+            <thead><tr></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="small text-body-secondary mt-4">
+        <p class="disclaimer mb-2" role="note"><strong>Disclaimer:</strong> This app is an aid in planning only, not a full determination of graduation requirements. Please see the <strong>MyMadison Academic Progress Report</strong> for graduation requirement fulfillment.</p>
+        <p class="mb-1">Course data from the JMU catalog, the CS department's VCCS transfer page, and its sample transfer plans. Always confirm against the current catalog and MyMadison.</p>
+        <p class="mb-0">Open, edit and save student plans in the <a href="./index.html">Course Planner</a>.</p>
+      </footer>
+    </main>
+
+    <script src="./lib/p5.min.js"></script>
+    <script type="module" src="./js/reference.js?v=2026-12-03c"></script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 // PDF export: the term grid by academic year, then requirements, transfer credit and prerequisite checks.
 
-import { catalog } from '../catalog.js';
+import { catalog, DISCLAIMER } from '../catalog.js';
 import { buildReport, itemText, itemBand, BAND_FILLS, studentFileBase } from './report-model.js';
 import { getCourse } from '../catalog.js';
 import { otherCreditsText } from '../audit.js';
@@ -79,7 +79,7 @@ export function exportPdf(plan) {
     doc.setFontSize(10.5);
     doc.autoTable({
       startY: y + 18,
-      margin: { left: margin, right: margin },
+      margin: { left: margin, right: margin, bottom: 64 },
       head,
       body,
       foot,
@@ -113,7 +113,7 @@ export function exportPdf(plan) {
     doc.setFont('helvetica', 'normal');
     doc.autoTable({
       startY: margin + 12,
-      margin: { left: margin, right: margin },
+      margin: { left: margin, right: margin, bottom: 64 },
       head: [head],
       body: body.length ? body : [[{ content: 'None', colSpan: head.length }]],
       theme: 'grid',
@@ -180,6 +180,8 @@ export function exportPdf(plan) {
     doc.setPage(page);
     doc.setFontSize(9);
     doc.setTextColor(84, 99, 109);
+    const disclaimer = doc.splitTextToSize(`Disclaimer: ${DISCLAIMER}`, doc.internal.pageSize.getWidth() - margin * 2);
+    doc.text(disclaimer, margin, doc.internal.pageSize.getHeight() - 18 - 11 * disclaimer.length);
     doc.text(`Page ${page} of ${pages} · Generated ${new Date().toLocaleDateString()} · Confirm against the current JMU catalog`, margin, doc.internal.pageSize.getHeight() - 18);
   }
 

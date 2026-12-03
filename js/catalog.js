@@ -2,6 +2,9 @@
 
 import { normalizeCode } from './util.js';
 
+// Shown at the bottom of the app and in the PDF and Excel exports.
+export const DISCLAIMER = 'This app is an aid in planning only, not a full determination of graduation requirements. Please see the MyMadison Academic Progress Report for graduation requirement fulfillment.';
+
 export const catalog = {
   courses: new Map(), // canonical code -> course
   aliases: new Map(), // alias code -> canonical code

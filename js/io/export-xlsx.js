@@ -1,7 +1,7 @@
 // Excel export laid out like the department's four-year advising sheet, so it can be re-imported here.
 // Tabs: Plan (term grid), Requirements, Transfer Credit, Plan Check.
 
-import { catalog } from '../catalog.js';
+import { catalog, DISCLAIMER } from '../catalog.js';
 import { buildReport, itemText, itemBand, BAND_FILLS, JMU_PURPLE, studentFileBase } from './report-model.js';
 import { downloadBlob } from '../util.js';
 import { offeringPattern } from '../offerings.js';
@@ -182,6 +182,11 @@ export async function exportExcel(plan) {
   workbook.created = new Date();
 
   planSheet(workbook, report);
+  const planTab = workbook.getWorksheet('Plan');
+  const note = planTab.getCell(planTab.rowCount + 2, 1);
+  note.value = `Disclaimer: ${DISCLAIMER}`;
+  note.font = { italic: true, bold: true };
+  workbook.description = DISCLAIMER;
 
   const requirements = workbook.addWorksheet('Requirements');
   writeTable(requirements, 1, ['Requirement', 'Status', 'Courses', 'Notes'],
